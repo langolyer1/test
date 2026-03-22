@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Тест: Фосфор (Control)</title>
+    <style>
+        body { 
+            -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+            font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; margin: 0; 
+        }
+        #quiz-container { background: white; width: 100%; max-width: 700px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); min-height: 400px; }
+        .question-card { display: none; }
+        .question-card.active { display: block; }
+        h2 { color: #2c3e50; font-size: 1.3rem; margin-top: 0; }
+        .timer { font-weight: bold; color: #e74c3c; float: right; font-size: 1.2rem; background: #fee; padding: 5px 15px; border-radius: 20px; }
+        .options-list { list-style: none; padding: 0; margin-top: 20px; }
+        .options-list li { margin-bottom: 10px; background: #f8f9fa; padding: 15px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+        .options-list li:hover { background: #eef2f7; border-color: #3498db; }
+        .btn { background: #3498db; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-size: 1rem; width: 100%; margin-top: 10px; font-weight: bold; }
+        #result-screen, #name-screen { text-align: center; padding: 20px; }
+        .progress-bar { width: 100%; height: 10px; background: #eee; border-radius: 5px; margin-bottom: 25px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #3498db; width: 0%; transition: 0.4s; }
+        input[type="text"] { padding: 12px; width: 90%; margin-bottom: 20px; border-radius: 8px; border: 2px solid #ddd; font-size: 1rem; }
+        .matching-row { display: flex; align-items: center; margin-bottom: 12px; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #eee; font-size: 0.9rem; }
+        .matching-row select { margin-left: auto; padding: 8px; border-radius: 5px; border: 1px solid #3498db; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="quiz-container">
+    <div id="name-screen">
+        <h2 style="font-size: 1.8rem;">Хімія: Фосфор (Модуль)</h2>
+        <p>Для проходження тесту введіть свої дані. Час обмежений.</p>
+        <input type="text" id="student-name" placeholder="Прізвище та Ім'я" required autocomplete="off">
+        <button class="btn" onclick="startQuiz()">ПЕРЕЙТИ ДО ТЕСТУ</button>
+    </div>
+
+    <div id="quiz-content" style="display: none;">
+        <div id="timer-display" class="timer">60</div>
+        <div class="progress-bar"><div id="progress" class="progress-fill"></div></div>
+        <div id="questions-wrapper"></div>
+    </div>
+    
+    <div id="result-screen" style="display: none;">
+        <h2 id="final-status">Обробка...</h2>
+        <p id="score-text" style="font-size: 1.5rem; font-weight: bold; color: #2c3e50;"></p>
+        <p id="db-status">Зачекайте, дані зберігаються.</p>
+    </div>
+</div>
+
+<script>
+(function() {
+    document.onkeydown = function(e) {
+        if (e.ctrlKey && (e.keyCode === 67 || e.keyCode === 85 || e.keyCode === 73 || e.keyCode === 83 || e.keyCode === 123)) {
+            return false;
+        }
+        if (e.keyCode === 123) return false;
+    };
+})();
+
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwGdmZ3-OWkJ1YcPEWafFYlI1MCcC9_4zxvxw5FyMQr3xdVWcUZwi-DUCWkCQWZF-1vdQ/exec";
+
+const qD = [
+    {t:'single',q:'Яка геометрична форма молекули білого фосфору P₄?',o:['Квадрат','Тетраедр','Лінійна','Піраміда'],c:1},
+    {t:'single',q:'Продукт розкладу Ca(H₂PO₄)₂ (>300°C):',o:['CaO','Ca₃(PO₄)₂','Ca(PO₃)₂','CaHPO₄'],c:2},
+    {t:'single',q:'Надлишок P + Cl₂ дає:',o:['PCl₅','PCl₃','POCl₃','PH₄Cl'],c:1},
+    {t:'single',q:'Кількість π-зв\'язків у H₃PO₄:',o:['0','1','2','3'],c:1},
+    {t:'single',q:'Реактив на PO₄³⁻ (жовтий осад):',o:['AgNO₃','BaCl₂','Амоній молібдат','Ca(OH)₂'],c:2},
+    {t:'single',q:'Ступінь окиснення P у H₃PO₂:',o:['+1','+3','+5','-3'],c:0},
+    {t:'single',q:'Найстабільніша форма фосфору:',o:['Білий','Червоний','Чорний','Фіолетовий'],c:2},
+    {t:'single',q:'Гідроліз PBr₃ дає:',o:['H₃PO₄+HBr','H₃PO₃+HBr','PH₃+HBrO','P₂O₃+Br₂'],c:1},
+    {t:'single',q:'Гідроліз за аніоном іде у:',o:['PH₄Cl','Na₃PO₄','Ca₃(PO₄)₂','NaCl'],c:1},
+    {t:'single',q:'Відмінність PH₃ від NH₃:',o:['Розчинність','Відновні властивості','Основність','Кут зв\'язку'],c:1},
+    {t:'multi',q:'Властивості білого фосфору:',o:['Світиться','Розчинний у воді','Отруйний','Розчинний у CS₂'],c:[0,2,3]},
+    {t:'multi',q:'P + луг дає:',o:['PH₃','H₃PO₄','MeH₂PO₂','Me₃PO₄'],c:[0,2]},
+    {t:'multi',q:'Багатоосновні кислоти:',o:['H₃PO₂','H₃PO₃','H₃PO₄','H₄P₂O₇'],c:[1,2,3]},
+    {t:'multi',q:'P як відновник реагує з:',o:['O₂','Ca','HNO₃','KClO₃'],c:[0,2,3]},
+    {t:'multi',q:'Що посилює гідроліз PO₄³⁻?',o:['Луг','Розбавлення','Нагрівання','Кислота'],c:[1,2,3]},
+    {t:'multi',q:'Про фосфін PH₃:',o:['Запах риби','Самозаймання','Піраміда','Основа'],c:[0,1,2]},
+    {t:'multi',q:'Ступінь окиснення +5 у:',o:['P₂O₅','PH₄I','POCl₃','HPO₃'],c:[0,2,3]},
+    {t:'multi',q:'Комплексні добрива:',o:['Амофос','Суперфосфат','Нітроамофоска','Селітра'],c:[0,2,3]},
+    {t:'multi',q:'Фосфіди утворюють:',o:['Mg','Ca','Au','Zn'],c:[0,1,3]},
+    {t:'multi',q:'Гідроліз P₂S₅:',o:['H₃PO₄','H₂S','H₃PO₃','SO₂'],c:[0,1]},
+    {t:'match',q:'Кислота - Формула:',l:['Мета','Орто','Піро','Фосфориста'],r:['H₃PO₄','H₄P₂O₇','HPO₃','H₃PO₃'],c:[2,0,1,3]},
+    {t:'match',q:'Реакція - Продукт:',l:['P+O₂(надл)','P+O₂(нест)','P+HNO₃','P+H₂'],r:['P₂O₃','P₂O₅','H₃PO₄','Не йде'],c:[1,0,2,3]},
+    {t:'match',q:'Сіль - Приклад:',l:['Середня','Дигідро','Гідро','Подвійна'],r:['NH₄H₂PO₄','Na₂HPO₄','Ca₃(PO₄)₂','KMgPO₄'],c:[2,0,1,3]},
+    {t:'match',q:'Кислота - Основність:',l:['H₃PO₄','H₃PO₃','H₃PO₂'],r:['1','2','3'],c:[2,1,0]},
+    {t:'match',q:'P₂O₅ + H₂O:',l:['Холод','Тепло','Кип\'ятіння'],r:['H₃PO₄','HPO₃','H₃PO₄'],c:[1,0,2]},
+    {t:'match',q:'Осад AgNO₃:',l:['PO₄³⁻','Cl⁻','I⁻'],r:['Жовтий','Білий','Яскр-жовтий'],c:[0,1,2]},
+    {t:'match',q:'Сфера:',l:['Червоний P','P₂O₅','H₃PO₄'],r:['Добрива','Сірники','Осушувач'],c:[1,2,0]},
+    {t:'match',q:'Ґратка:',l:['Білий','Червоний','Чорний'],r:['Молек.','Атомна','Шари'],c:[0,1,2]},
+    {t:'match',q:'Розклад:',l:['(NH₄)₃PO₄','NH₄Cl','NH₄NO₃'],r:['NH₃+H₃PO₄','NH₃+HCl','N₂O+H₂O'],c:[0,1,2]},
+    {t:'match',q:'Окиснення:',l:['Апатит','Фосфіди','PCl₃'],r:['+5','-3','+3'],c:[0,1,2]}
+];
+
+let cQ = 0, sc = 0, tL = 60, tI, uN = "";
+
+function startQuiz() {
+    uN = document.getElementById('student-name').value.trim();
+    if(!uN) return;
+    document.getElementById('name-screen').style.display = 'none';
+    document.getElementById('quiz-content').style.display = 'block';
+    render(); show();
+}
+
+function render() {
+    const w = document.getElementById('questions-wrapper');
+    qD.forEach((d, i) => {
+        const dv = document.createElement('div');
+        dv.className = `question-card q-${i}`;
+        dv.innerHTML = `<h2>Питання ${i+1}/30</h2><p style="font-weight:bold;">${d.q}</p>`;
+        if(d.t === 'single') {
+            const u = document.createElement('ul'); u.className='options-list';
+            d.o.forEach((o, k) => { 
+                const l = document.createElement('li'); l.innerText = o;
+                l.onclick = () => { if(k===d.c) sc++; nxt(); }; u.appendChild(l);
+            }); dv.appendChild(u);
+        } else if(d.t === 'multi') {
+            const m = document.createElement('div'); m.style.textAlign='left';
+            d.o.forEach((o, k) => { m.innerHTML += `<label style="display:block;margin:10px;"><input type="checkbox" class="c-${i}" value="${k}"> ${o}</label>`; });
+            const b = document.createElement('button'); b.className='btn'; b.innerText='Ок';
+            b.onclick = () => {
+                const ch = Array.from(document.querySelectorAll(`.c-${i}:checked`)).map(v => parseInt(v.value));
+                if(JSON.stringify(ch.sort()) === JSON.stringify(d.c.sort())) sc++; nxt();
+            }; dv.appendChild(m); dv.appendChild(b);
+        } else if(d.t === 'match') {
+            const box = document.createElement('div');
+            d.l.forEach((it, k) => {
+                let op = d.r.map((r, ri) => `<option value="${ri}">${r}</option>`).join('');
+                box.innerHTML += `<div class="matching-row"><span>${it}</span><select class="s-${i}">${op}</select></div>`;
+            });
+            const b = document.createElement('button'); b.className='btn'; b.innerText='Далі';
+            b.onclick = () => {
+                const sel = Array.from(document.querySelectorAll(`.s-${i}`)).map(s => parseInt(s.value));
+                if(JSON.stringify(sel) === JSON.stringify(d.c)) sc++; nxt();
+            }; dv.appendChild(box); dv.appendChild(b);
+        }
+        w.appendChild(dv);
+    });
+}
+
+function show() {
+    if(cQ >= qD.length) return fin();
+    const cds = document.querySelectorAll('.question-card');
+    cds.forEach(c => c.classList.remove('active')); cds[cQ].classList.add('active');
+    document.getElementById('progress').style.width = `${(cQ/30)*100}%`;
+    tL = 60; clearInterval(tI);
+    tI = setInterval(() => { tL--; document.getElementById('timer-display').innerText = tL; if(tL<=0) nxt(); }, 1000);
+}
+
+function nxt() { cQ++; show(); }
+
+function fin() {
+    clearInterval(tI);
+    document.getElementById('quiz-content').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    const fS = `${sc} / 30`;
+    document.getElementById('score-text').innerText = `${uN}: ${fS}`;
+    fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ name: uN, score: fS }) })
+    .then(() => { document.getElementById('final-status').innerText = "Готово"; document.getElementById('db-status').innerText = "Результат збережено."; })
+    .catch(() => { document.getElementById('db-status').innerText = "Завершено."; });
+}
+</script>
+</body>
+</html>
